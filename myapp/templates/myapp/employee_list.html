@@ -1,0 +1,63 @@
+{% extends 'myapp/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center">
+    <h2>Employee Management</h2>
+    <a href="{% url 'employee_add' %}" class="btn btn-primary">Add New Employee</a>
+</div>
+
+<div class="card p-3 my-3">
+    <form method="get" class="row g-3">
+        <div class="col-md-4">
+            <input type="text" name="search" class="form-control" placeholder="Search by name or ID" value="{{ request.GET.search }}">
+        </div>
+        <div class="col-md-3">
+            <select name="dept" class="form-select">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if request.GET.dept == dept.id|slugify %}selected{% endif %}>{{ dept.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-secondary w-100">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Salary</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td>{{ emp.emp_id }}</td>
+                    <td>{{ emp.first_name }} {{ emp.last_name }}</td>
+                    <td>{{ emp.department.name|default:"N/A" }}</td>
+                    <td>{{ emp.designation }}</td>
+                    <td>₹{{ emp.salary }}</td>
+                    <td>
+                        <a href="{% url 'employee_edit' emp.id %}" class="btn btn-sm btn-info">Edit</a>
+                        <a href="{% url 'employee_delete' emp.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?')">Remove</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center">No employees found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'myapp/base.html' %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Monthly Attendance - {{ month_name }} {{ selected_year }}</h2>
+    <form method="get" class="row g-2">
+        <div class="col-auto">
+            <select name="month" class="form-select form-select-sm">
+                {% for m in months %}
+                <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="year" class="form-select form-select-sm">
+                {% for y in years %}
+                <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary btn-sm">Go</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm text-center mb-0" style="min-width: 1200px;">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="position: sticky; left: 0; background: #212529; z-index: 2; width: 200px;">Employee</th>
+                        {% for day in days %}
+                        <th onclick="toggleHoliday({{ day }})" class="clickable-header" 
+                            style="cursor: pointer; background-color: {% if day in holidays %}#dc3545{% else %}#212529{% endif %};">
+                            {{ day }}
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees %}
+                    <tr>
+                        <td style="position: sticky; left: 0; background: white; z-index: 1; text-align: left; padding-left: 10px;">
+                            {{ emp.first_name }} {{ emp.last_name }}
+                        </td>
+                        {% for day in days %}
+                        {% with status=att_dict|get_item:emp.id|get_item:day %}
+                        <td class="p-0 border clickable-cell" 
+                            {% if day not in holidays %}onclick="cycleAttendance(this)"{% endif %} 
+                            data-current="{{ status|default:'' }}"
+                            data-holiday="{% if day in holidays %}true{% else %}false{% endif %}"
+                            style="cursor: {% if day in holidays %}not-allowed{% else %}pointer{% endif %}; height: 35px; min-width: 35px; background-color: {% if day in holidays %}#eeeeee{% elif status == 'Present' %}#d4edda{% elif status == 'Absent' %}#f8d7da{% elif status == 'Leave' %}#fff3cd{% else %}#fff{% endif %};">
+                            
+                            <form method="post" style="display: none;">
+                                {% csrf_token %}
+                                <input type="hidden" name="employee_id" value="{{ emp.id }}">
+                                <input type="hidden" name="day" value="{{ day }}">
+                                <input type="hidden" name="status" id="status-{{ emp.id }}-{{ day }}" value="{{ status|default:'' }}">
+                            </form>
+                            
+                            <span class="cell-text fw-bold" style="font-size: 0.8rem; color: {% if day in holidays %}#888{% else %}inherit{% endif %};">
+                                {% if day in holidays %}
+                                    H
+                                {% elif status == 'Present' %}P{% elif status == 'Absent' %}A{% elif status == 'Leave' %}L{% endif %}
+                            </span>
+                        </td>
+                        {% endwith %}
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function cycleAttendance(cell) {
+    const hiddenInput = cell.querySelector('input[name="status"]');
+    const form = cell.querySelector('form');
+    const current = cell.getAttribute('data-current');
+    
+    let nextStatus = '';
+    if (!current || current === '') nextStatus = 'Present';
+    else if (current === 'Present') nextStatus = 'Absent';
+    else if (current === 'Absent') nextStatus = 'Leave';
+    else if (current === 'Leave') nextStatus = ''; // 4th click makes it blank
+    
+    hiddenInput.value = nextStatus;
+    form.submit();
+}
+
+function toggleHoliday(day) {
+    const form = document.getElementById('holiday-form');
+    document.getElementById('holiday-day').value = day;
+    form.submit();
+}
+</script>
+
+<form id="holiday-form" method="post" style="display: none;">
+    {% csrf_token %}
+    <input type="hidden" name="day" id="holiday-day">
+    <input type="hidden" name="toggle_holiday" value="1">
+</form>
+
+<p class="mt-2 small text-muted">Click a cell to cycle: Blank &rarr; Present (P) &rarr; Absent (A) &rarr; Leave (L)</p>
+<p class="small text-muted">Click a Date number in header to Toggle Holiday (Red color indicates Holiday). <strong>Attendance is blocked on holidays.</strong></p>
+
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'myapp/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Salary Summary - {{ month_name }} {{ selected_year }}</h2>
+    <form method="get" class="row g-2">
+        <div class="col-auto">
+            <select name="month" class="form-select form-select-sm">
+                {% for m in months %}
+                <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="year" class="form-select form-select-sm">
+                {% for y in years %}
+                <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Name</th>
+                    <th>Assigned Salary</th>
+                    <th>Present</th>
+                    <th>Leaves</th>
+                    <th>Holidays</th>
+                    <th>Paid Leaves (Max 3)</th>
+                    <th>Payable Days</th>
+                    <th>Payable Salary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in summary %}
+                <tr>
+                    <td>{{ item.employee.emp_id }}</td>
+                    <td>{{ item.employee.first_name }} {{ item.employee.last_name }}</td>
+                    <td>₹{{ item.employee.salary }}</td>
+                    <td>{{ item.present_days }}</td>
+                    <td>{{ item.leave_days }}</td>
+                    <td>{{ item.holiday_days }}</td>
+                    <td>{{ item.paid_leaves_used }}</td>
+                    <td class="fw-bold">{{ item.payable_days }}</td>
+                    <td class="fw-bold text-success">₹{{ item.calculated_salary }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
